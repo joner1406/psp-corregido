@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Reportes - Fallos de Computadores</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .nav {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .nav button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .nav button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .nav button.active {
+            background: linear-gradient(45deg, #764ba2, #667eea);
+            transform: scale(1.05);
+        }
+
+        .content {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            min-height: 600px;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            transform: translateY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card h3 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-card .value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .checkbox-item:hover {
+            background: #e8f0fe;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #95a5a6, #7f8c8d);
+            box-shadow: 0 5px 15px rgba(149, 165, 166, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #27ae60, #229954);
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.3);
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e1e8ed;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tr:hover {
+            background-color: #f8f9ff;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-abierto { background: #fff3cd; color: #856404; }
+        .status-asignado { background: #d1ecf1; color: #0c5460; }
+        .status-en_progreso { background: #d4edda; color: #155724; }
+        .status-resuelto { background: #d1e7dd; color: #0f5132; }
+        .status-cerrado { background: #f8d7da; color: #721c24; }
+
+        .priority-badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+        }
+
+        .priority-baja { background: #e8f5e8; color: #2d5a2d; }
+        .priority-media { background: #fff3cd; color: #856404; }
+        .priority-alta { background: #ffe6cc; color: #cc4400; }
+        .priority-critica { background: #f8d7da; color: #721c24; }
+
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #667eea;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #c33;
+            margin: 10px 0;
+        }
+
+        .success {
+            background: #efe;
+            color: #393;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #393;
+            margin: 10px 0;
+        }
+
+        .filters {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: end;
+        }
+
+        .filters .form-group {
+            margin-bottom: 0;
+            min-width: 200px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e1e8ed;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .nav {
+                flex-direction: column;
+            }
+            
+            .filters {
+                flex-direction: column;
+            }
+            
+            .filters .form-group {
+                min-width: auto;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖥️ Sistema de Reportes</h1>
+            <p>Gestión de fallos y mantenimiento de computadores</p>
+            
+            <div class="nav">
+                <button onclick="showSection('dashboard')" class="active">Dashboard</button>
+                <button onclick="showSection('reportes')">Reportes</button>
+                <button onclick="showSection('estadisticas')">Estadísticas</button>
+                <button onclick="showSection('nuevo-reporte')">Nuevo Reporte</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="section active">
+                <h2>Panel de Control</h2>
+                <div class="stats-grid" id="statsGrid">
+                    <div class="loading">Cargando estadísticas...</div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3>Reportes por Estado</h3>
+                    <canvas id="estadoChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- Reportes Section -->
+            <div id="reportes" class="section">
+                <h2>Lista de Reportes de Fallos</h2>
+                
+                <div class="filters">
+                    <div class="form-group">
+                        <label>Estado:</label>
+                        <select id="filtroEstado">
+                            <option value="">Todos los estados</option>
+                            <option value="abierto">Abierto</option>
+                            <option value="asignado">Asignado</option>
+                            <option value="en_progreso">En Progreso</option>
+                            <option value="resuelto">Resuelto</option>
+                            <option value="cerrado">Cerrado</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Prioridad:</label>
+                        <select id="filtroPrioridad">
+                            <option value="">Todas las prioridades</option>
+                            <option value="baja">Baja</option>
+                            <option value="media">Media</option>
+                            <option value="alta">Alta</option>
+                            <option value="critica">Crítica</option>
+                        </select>
+                    </div>
+                    <button class="btn" onclick="aplicarFiltros()">Filtrar</button>
+                    <button class="btn btn-secondary" onclick="limpiarFiltros()">Limpiar</button>
+                </div>
+                
+                <div class="table-container">
+                    <table id="reportesTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Título</th>
+                                <th>Computador</th>
+                                <th>Usuario</th>
+                                <th>Técnico</th>
+                                <th>Estado</th>
+                                <th>Prioridad</th>
+                                <th>Fecha</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="9" class="loading">Cargando reportes...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Estadísticas Section -->
+            <div id="estadisticas" class="section">
+                <h2>Estadísticas y Análisis</h2>
+                
+                <div class="filters">
+                    <div class="form-group">
+                        <label>Fecha Inicio:</label>
+                        <input type="date" id="fechaInicio">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha Fin:</label>
+                        <input type="date" id="fechaFin">
+                    </div>
+                    <button class="btn" onclick="generarEstadisticas()">Generar Estadísticas</button>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Rendimiento por Técnico</h3>
+                    <canvas id="tecnicoChart" width="400" height="200"></canvas>
+                </div>
+
+                <div class="table-container">
+                    <h3>Tipos de Fallo Más Comunes</h3>
+                    <table id="tiposFalloTable">
+                        <thead>
+                            <tr>
+                                <th>Tipo de Fallo</th>
+                                <th>Categoría</th>
+                                <th>Cantidad</th>
+                                <th>Tiempo Promedio</th>
+                                <th>Prioridad</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="5" class="loading">Cargando tipos de fallo...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Nuevo Reporte Section -->
+            <div id="nuevo-reporte" class="section">
+                <h2>Registrar Nuevo Reporte de Fallo</h2>
+                
+                <form id="reporteForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Computador Afectado:</label>
+                            <select id="computador" required>
+                                <option value="">Seleccionar computador...</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Usuario que Reporta:</label>
+                            <select id="usuarioReporta" required>
+                                <option value="">Seleccionar usuario...</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Tipo de Fallo:</label>
+                            <select id="tipoFallo" required>
+                                <option value="">Seleccionar tipo de fallo...</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Prioridad:</label>
+                            <select id="prioridad" required>
+                                <option value="baja">Baja</option>
+                                <option value="media" selected>Media</option>
+                                <option value="alta">Alta</option>
+                                <option value="critica">Crítica</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Título del Reporte:</label>
+                        <input type="text" id="titulo" required maxlength="200" 
+                               placeholder="Breve descripción del problema">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Descripción Detallada del Problema:</label>
+                        <textarea id="descripcion" required rows="4" 
+                                  placeholder="Describa detalladamente el problema que presenta el computador..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Pasos para Reproducir el Problema (opcional):</label>
+                        <textarea id="pasosReproducir" rows="3" 
+                                  placeholder="1. Hacer clic en...&#10;2. Esperar a que...&#10;3. El error aparece cuando..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Ambientes Afectados (selección múltiple):</label>
+                        <div class="checkbox-group" id="ambientesCheckbox">
+                            <div class="loading">Cargando ambientes...</div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 30px;">
+                        <button type="submit" class="btn" style="font-size: 1.1em; padding: 18px 40px;">
+                            📝 Crear Reporte
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="limpiarFormulario()" style="margin-left: 15px;">
+                            🗑️ Limpiar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para detalles del reporte -->
+    <div id="reporteModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Detalle del Reporte</h3>
+                <span class="close" onclick="cerrarModal()">&times;</span>
+            </div>
+            <div id="reporteDetalle">
+                <!-- Contenido del detalle se carga aquí -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de la API
+        const API_BASE = 'http://localhost:3000/api';
+
+        // Variables globales
+        let estadoChart = null;
+        let tecnicoChart = null;
+        let reportesData = [];
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            cargarDashboard();
+            cargarReportes();
+            cargarUsuarios();
+            cargarComputadores();
+            cargarAmbientes();
+            cargarTiposFallo();
+            
+            // Establecer fechas por defecto para estadísticas
+            const hoy = new Date();
+            const hace30dias = new Date();
+            hace30dias.setDate(hace30dias.getDate() - 30);
+            
+            document.getElementById('fechaInicio').valueAsDate = hace30dias;
+            document.getElementById('fechaFin').valueAsDate = hoy;
+        });
+
+        // Navegación entre secciones
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.nav button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (sectionId === 'estadisticas') {
+                generarEstadisticas();
+            }
+        }
+
+        // Funciones de carga de datos
+        async function cargarDashboard() {
+            try {
+                const response = await fetch(`${API_BASE}/dashboard`);
+                const data = await response.json();
+                
+                const statsGrid = document.getElementById('statsGrid');
+                statsGrid.innerHTML = `
+                    <div class="stat-card">
+                        <h3>Total Reportes</h3>
+                        <div class="value">${data.totalReportes?.total || 0}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Reportes Abiertos</h3>
+                        <div class="value">${data.reportesAbiertos?.abiertos || 0}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Reportes Resueltos</h3>
+                        <div class="value">${data.reportesResueltos?.resueltos || 0}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Reportes Hoy</h3>
+                        <div class="value">${data.reportesHoy?.hoy || 0}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Computadores Activos</h3>
+                        <div class="value">${data.computadoresActivos?.activos || 0}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Tiempo Promedio</h3>
+                        <div class="value">${Math.round(data.tiempoPromedio?.promedio || 0)} min</div>
+                    </div>
+                `;
+                
+                cargarGraficoEstados();
+                
+            } catch (error) {
+                console.error('Error al cargar dashboard:', error);
+                document.getElementById('statsGrid').innerHTML = '<div class="error">Error al cargar estadísticas</div>';
+            }
+        }
+
+        async function cargarGraficoEstados() {
+            try {
+                const response = await fetch(`${API_BASE}/reportes/por-estado`);
+                const data = await response.json();
+                
+                const ctx = document.getElementById('estadoChart').getContext('2d');
+                
+                if (estadoChart) {
+                    estadoChart.destroy();
+                }
+                
+                const colores = {
+                    'abierto': '#ffc107',
+                    'asignado': '#17a2b8',
+                    'en_progreso': '#28a745',
+                    'resuelto': '#20c997',
+                    'cerrado': '#6c757d'
+                };
+                
+                estadoChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.map(item => item.estado.replace('_', ' ').toUpperCase()),
+                        datasets: [{
+                            data: data.map(item => item.cantidad),
+                            backgroundColor: data.map(item => colores[item.estado] || '#6c757d'),
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                            }
+                        }
+                    }
+                });
+                
+            } catch (error) {
+                console.error('Error al cargar gráfico de estados:', error);
+            }
+        }
+
+        async function cargarReportes() {
+            try {
+                const response = await fetch(`${API_BASE}/reportes`);
+                const data = await response.json();
+                reportesData = data;
+                
+                mostrarReportes(data);
+                
+            } catch (error) {
+                console.error('Error al cargar reportes:', error);
+                document.querySelector('#reportesTable tbody').innerHTML = 
+                    '<tr><td colspan="9" class="error">Error al cargar reportes</td></tr>';
+            }
+        }
+
+        function mostrarReportes(reportes) {
+            const tbody = document.querySelector('#reportesTable tbody');
+            tbody.innerHTML = reportes.map(reporte => `
+                <tr>
+                    <td>${reporte.id}</td>
+                    <td>${reporte.titulo}</td>
+                    <td>${reporte.computador} (${reporte.marca})</td>
+                    <td>${reporte.usuario_reporta}</td>
+                    <td>${reporte.tecnico_asignado || 'No asignado'}</td>
+                    <td><span class="status-badge status-${reporte.estado}">${reporte.estado.replace('_', ' ')}</span></td>
+                    <td><span class="priority-badge priority-${reporte.prioridad}">${reporte.prioridad}</span></td>
+                    <td>${new Date(reporte.fecha_reporte).toLocaleDateString()}</td>
+                    <td>
+                        <button class="btn" onclick="verDetalle(${reporte.id})" style="padding: 8px 15px; font-size: 0.9em;">
+                            👁️ Ver
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function verDetalle(reporteId) {
+            try {
+                const response = await fetch(`${API_BASE}/reportes/${reporteId}`);
+                const reporte = await response.json();
+                
+                const detalle = document.getElementById('reporteDetalle');
+                detalle.innerHTML = `
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 20px;">
+                        <div>
+                            <h4>📋 Información General</h4>
+                            <p><strong>ID:</strong> ${reporte.id}</p>
+                            <p><strong>Título:</strong> ${reporte.titulo}</p>
+                            <p><strong>Estado:</strong> <span class="status-badge status-${reporte.estado}">${reporte.estado.replace('_', ' ')}</span></p>
+                            <p><strong>Prioridad:</strong> <span class="priority-badge priority-${reporte.prioridad}">${reporte.prioridad}</span></p>
+                            <p><strong>Fecha Reporte:</strong> ${new Date(reporte.fecha_reporte).toLocaleString()}</p>
+                        </div>
+                        
+                        <div>
+                            <h4>🖥️ Información del Computador</h4>
+                            <p><strong>Identificación:</strong> ${reporte.identificacion}</p>
+                            <p><strong>Marca/Modelo:</strong> ${reporte.marca} ${reporte.modelo}</p>
+                            <p><strong>Procesador:</strong> ${reporte.procesador || 'N/A'}</p>
+                            <p><strong>RAM:</strong> ${reporte.memoria_ram || 'N/A'}</p>
+                            <p><strong>SO:</strong> ${reporte.sistema_operativo || 'N/A'}</p>
+                        </div>
+                        
+                        <div>
+                            <h4>👥 Personas Involucradas</h4>
+                            <p><strong>Usuario que reporta:</strong> ${reporte.usuario_reporta}</p>
+                            <p><strong>Email:</strong> ${reporte.email_usuario || 'N/A'}</p>
+                            <p><strong>Técnico asignado:</strong> ${reporte.tecnico_asignado || 'No asignado'}</p>
+                            <p><strong>Ambiente:</strong> ${reporte.ambiente_principal || 'N/A'}</p>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 20px;">
+                        <h4>📝 Descripción del Problema</h4>
+                        <p style="background: #f8f9ff; padding: 15px; border-radius: 10px;">${reporte.descripcion}</p>
+                    </div>
+                    
+                    ${reporte.pasos_reproducir ? `
+                        <div style="margin-bottom: 20px;">
+                            <h4>🔄 Pasos para Reproducir</h4>
+                            <p style="background: #f8f9ff; padding: 15px; border-radius: 10px; white-space: pre-line;">${reporte.pasos_reproducir}</p>
+                        </div>
+                    ` : ''}
+                    
+                    ${reporte.solucion_aplicada ? `
+                        <div style="margin-bottom: 20px;">
+                            <h4>✅ Solución Aplicada</h4>
+                            <p style="background: #e8f5e8; padding: 15px; border-radius: 10px; white-space: pre-line;">${reporte.solucion_aplicada}</p>
+                        </div>
+                    ` : ''}
+                    
+                    ${reporte.ambientes_afectados ? `
+                        <div style="margin-bottom: 20px;">
+                            <h4>🏢 Ambientes Afectados</h4>
+                            <p>${reporte.ambientes_afectados}</p>
+                        </div>
+                    ` : ''}
+                `;
+                
+                document.getElementById('reporteModal').style.display = 'block';
+                
+            } catch (error) {
+                console.error('Error al cargar detalle:', error);
+                alert('Error al cargar el detalle del reporte');
+            }
+        }
+
+        function cerrarModal() {
+            document.getElementById('reporteModal').style.display = 'none';
+        }
+
+        // Cerrar modal al hacer clic fuera de él
+        window.onclick = function(event) {
+            const modal = document.getElementById('reporteModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        function aplicarFiltros() {
+            const estado = document.getElementById('filtroEstado').value;
+            const prioridad = document.getElementById('filtroPrioridad').value;
+            
+            let reportesFiltrados = reportesData;
+            
+            if (estado) {
+                reportesFiltrados = reportesFiltrados.filter(r => r.estado === estado);
+            }
+            
+            if (prioridad) {
+                reportesFiltrados = reportesFiltrados.filter(r => r.prioridad === prioridad);
+            }
+            
+            mostrarReportes(reportesFiltrados);
+        }
+
+        function limpiarFiltros() {
+            document.getElementById('filtroEstado').value = '';
+            document.getElementById('filtroPrioridad').value = '';
+            mostrarReportes(reportesData);
+        }
+
+        async function cargarUsuarios() {
+            try {
+                const response = await fetch(`${API_BASE}/usuarios`);
+                const data = await response.json();
+                
+                const select = document.getElementById('usuarioReporta');
+                select.innerHTML = '<option value="">Seleccionar usuario...</option>';
+                data.forEach(usuario => {
+                    select.innerHTML += `<option value="${usuario.id}">${usuario.nombre} - ${usuario.departamento || usuario.rol}</option>`;
+                });
+                
+            } catch (error) {
+                console.error('Error al cargar usuarios:', error);
+            }
+        }
+
+        async function cargarComputadores() {
+            try {
+                const response = await fetch(`${API_BASE}/computadores`);
+                const data = await response.json();
+                
+                const select = document.getElementById('computador');
+                select.innerHTML = '<option value="">Seleccionar computador...</option>';
+                data.forEach(computador => {
+                    select.innerHTML += `<option value="${computador.id}">${computador.identificacion} - ${computador.marca} ${computador.modelo} (${computador.ambiente_nombre || 'Sin ambiente'})</option>`;
+                });
+                
+            } catch (error) {
+                console.error('Error al cargar computadores:', error);
+            }
+        }
+
+        async function cargarAmbientes() {
+            try {
+                const response = await fetch(`${API_BASE}/ambientes`);
+                const data = await response.json();
+                
+                const container = document.getElementById('ambientesCheckbox');
+                container.innerHTML = '';
+                data.forEach(ambiente => {
+                    container.innerHTML += `
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="ambiente_${ambiente.id}" value="${ambiente.id}">
+                            <label for="ambiente_${ambiente.id}">${ambiente.nombre}</label>
+                        </div>
+                    `;
+                });
+                
+            } catch (error) {
+                console.error('Error al cargar ambientes:', error);
+                document.getElementById('ambientesCheckbox').innerHTML = '<div class="error">Error al cargar ambientes</div>';
+            }
+        }
+
+        async function cargarTiposFallo() {
+            try {
+                const response = await fetch(`${API_BASE}/tipos-fallo`);
+                const data = await response.json();
+                
+                const select = document.getElementById('tipoFallo');
+                select.innerHTML = '<option value="">Seleccionar tipo de fallo...</option>';
+                
+                let categoriaActual = '';
+                data.forEach(tipo => {
+                    if (tipo.categoria !== categoriaActual) {
+                        if (categoriaActual !== '') {
+                            select.innerHTML += '</optgroup>';
+                        }
+                        select.innerHTML += `<optgroup label="${tipo.categoria.toUpperCase()}">`;
+                        categoriaActual = tipo.categoria;
+                    }
+                    select.innerHTML += `<option value="${tipo.id}">${tipo.nombre} (${tipo.prioridad})</option>`;
+                });
+                select.innerHTML += '</optgroup>';
+                
+            } catch (error) {
+                console.error('Error al cargar tipos de fallo:', error);
+            }
+        }
+
+        // Funciones de estadísticas
+        async function generarEstadisticas() {
+            await Promise.all([
+                cargarEstadisticasTecnicos(),
+                cargarTiposFalloComunes()
+            ]);
+        }
+
+        async function cargarEstadisticasTecnicos() {
+            try {
+                const response = await fetch(`${API_BASE}/reportes/por-tecnico`);
+                const data = await response.json();
+                
+                const ctx = document.getElementById('tecnicoChart').getContext('2d');
+                
+                if (tecnicoChart) {
+                    tecnicoChart.destroy();
+                }
+                
+                tecnicoChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.map(item => item.tecnico),
+                        datasets: [
+                            {
+                                label: 'Reportes Totales',
+                                data: data.map(item => item.total_reportes),
+                                backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                                borderColor: '#667eea',
+                                borderWidth: 1
+                            },
+                            {
+                                label: 'Reportes Resueltos',
+                                data: data.map(item => item.reportes_resueltos),
+                                backgroundColor: 'rgba(40, 167, 69, 0.8)',
+                                borderColor: '#28a745',
+                                borderWidth: 1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        }
+                    }
+                });
+                
+            } catch (error) {
+                console.error('Error al cargar estadísticas de técnicos:', error);
+            }
+        }
+
+        async function cargarTiposFalloComunes() {
+            try {
+                const response = await fetch(`${API_BASE}/reportes/tipos-fallo`);
+                const data = await response.json();
+                
+                const tbody = document.querySelector('#tiposFalloTable tbody');
+                tbody.innerHTML = data.map(tipo => `
+                    <tr>
+                        <td>${tipo.tipo_fallo}</td>
+                        <td>
+                            <span style="padding: 3px 8px; background: ${getCategoriaColor(tipo.categoria)}; border-radius: 12px; font-size: 0.8em;">
+                                ${tipo.categoria}
+                            </span>
+                        </td>
+                        <td>${tipo.cantidad}</td>
+                        <td>${tipo.tiempo_promedio ? Math.round(tipo.tiempo_promedio) + ' min' : 'N/A'}</td>
+                        <td><span class="priority-badge priority-${tipo.prioridad}">${tipo.prioridad}</span></td>
+                    </tr>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Error al cargar tipos de fallo comunes:', error);
+                document.querySelector('#tiposFalloTable tbody').innerHTML = 
+                    '<tr><td colspan="5" class="error">Error al cargar tipos de fallo</td></tr>';
+            }
+        }
+
+        function getCategoriaColor(categoria) {
+            const colores = {
+                'hardware': '#ff6b6b',
+                'software': '#4ecdc4',
+                'red': '#45b7d1',
+                'sistema': '#f9ca24',
+                'usuario': '#6c5ce7'
+            };
+            return colores[categoria] || '#95a5a6';
+        }
+
+        // Funciones del formulario
+        function limpiarFormulario() {
+            document.getElementById('reporteForm').reset();
+            document.querySelectorAll('#ambientesCheckbox input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = false;
+            });
+        }
+
+        // Event listeners del formulario
+        document.getElementById('reporteForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const computador_id = document.getElementById('computador').value;
+            const usuario_reporta_id = document.getElementById('usuarioReporta').value;
+            const tipo_fallo_id = document.getElementById('tipoFallo').value;
+            const titulo = document.getElementById('titulo').value;
+            const descripcion = document.getElementById('descripcion').value;
+            const pasos_reproducir = document.getElementById('pasosReproducir').value;
+            const prioridad = document.getElementById('prioridad').value;
+            
+            // Obtener ambientes seleccionados
+            const ambientes_afectados = [];
+            document.querySelectorAll('#ambientesCheckbox input[type="checkbox"]:checked').forEach(checkbox => {
+                ambientes_afectados.push(parseInt(checkbox.value));
+            });
+            
+            try {
+                const response = await fetch(`${API_BASE}/reportes`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        computador_id: parseInt(computador_id),
+                        usuario_reporta_id: parseInt(usuario_reporta_id),
+                        tipo_fallo_id: tipo_fallo_id ? parseInt(tipo_fallo_id) : null,
+                        titulo: titulo,
+                        descripcion: descripcion,
+                        pasos_reproducir: pasos_reproducir,
+                        prioridad: prioridad,
+                        ambientes_afectados: ambientes_afectados
+                    })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    
+                    // Mostrar mensaje de éxito
+                    const successDiv = document.createElement('div');
+                    successDiv.className = 'success';
+                    successDiv.innerHTML = `
+                        ✅ Reporte #${result.id} creado exitosamente. 
+                        <button onclick="this.parentElement.remove()" style="float: right; background: none; border: none; font-size: 18px; cursor: pointer;">&times;</button>
+                    `;
+                    document.querySelector('#nuevo-reporte').insertBefore(successDiv, document.getElementById('reporteForm'));
+                    
+                    // Limpiar formulario
+                    limpiarFormulario();
+                    
+                    // Actualizar datos
+                    cargarDashboard();
+                    cargarReportes();
+                    
+                    // Scroll hacia arriba para ver el mensaje
+                    successDiv.scrollIntoView({ behavior: 'smooth' });
+                    
+                } else {
+                    throw new Error('Error al crear reporte');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error';
+                errorDiv.innerHTML = `
+                    ❌ Error al crear el reporte. Por favor, intente nuevamente.
+                    <button onclick="this.parentElement.remove()" style="float: right; background: none; border: none; font-size: 18px; cursor: pointer;">&times;</button>
+                `;
+                document.querySelector('#nuevo-reporte').insertBefore(errorDiv, document.getElementById('reporteForm'));
+                errorDiv.scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+
+        // Validaciones en tiempo real
+        document.getElementById('titulo').addEventListener('input', function() {
+            const contador = this.value.length;
+            const max = 200;
+            
+            let indicador = document.getElementById('titulo-contador');
+            if (!indicador) {
+                indicador = document.createElement('small');
+                indicador.id = 'titulo-contador';
+                indicador.style.color = '#666';
+                indicador.style.fontSize = '0.8em';
+                this.parentNode.appendChild(indicador);
+            }
+            
+            indicador.textContent = `${contador}/${max} caracteres`;
+            indicador.style.color = contador > max * 0.8 ? '#e74c3c' : '#666';
+        });
+
+        // Auto-resize para textareas
+        document.querySelectorAll('textarea').forEach(textarea => {
+            textarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = this.scrollHeight + 'px';
+            });
+        });
+    </script>
+</body>
+</html>
